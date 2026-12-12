@@ -1,5 +1,7 @@
 # mycoderBench Ship-1
 
+> Historical campaign and local diagnostics. See the [current evaluation protocol](../../docs/evaluation/README.md) for SWE-bench Lite. The paid commands below belong to the historical campaign.
+
 mycoderBench is mycoder's checkout-only evaluation campaign. It runs the real mycoder
 Runtime through frozen, single-axis comparisons and rebuilds every result from
 terminal artifacts. It is not part of the `mycoder` wheel and does not add a

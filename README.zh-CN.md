@@ -1,195 +1,64 @@
-<div align="center">
+# MyCoder
 
-# mycoder
+[English](README.md) · [首次使用](docs/onboarding/README.zh-CN.md) · [架构](docs/architecture.md) · [开发路线](docs/roadmap.md) · [评测](docs/evaluation/README.md)
 
-### 一套 Agent Runtime，跟你去每个工作入口。
+MyCoder 是一个面向代码仓库任务的 Agent Harness。它把会话调度、模型调用、上下文组装、文件与 Shell 工具、用量和追踪放在同一个 Python 运行时中。你可以从命令行发起一次请求，也可以在 React/Ink 终端界面中持续工作。
 
-在终端、原生 TUI、后台 Gateway、定时任务和消息渠道中运行同一个会用工具的 Agent。
-入口可以变化，Turn、Session、Context、工具和证据模型保持一致。
+项目处于 Alpha 阶段。当前重点是让 Agent 可靠地修改代码、使用测试反馈并在中断后继续工作。这些能力的现状和限制见[架构说明](docs/architecture.md)。
 
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-Apache--2.0-0B7285)
-![Status](https://img.shields.io/badge/Status-Alpha-F59E0B)
+## 从源码开始
 
-[快速开始](#从安装到第一条真实回复) ·
-[首次使用指南](docs/onboarding/README.zh-CN.md) ·
-[飞书接入](docs/onboarding/feishu.zh-CN.md) ·
-[Agent 安装契约](docs/onboarding/agent-install.md) ·
-[English](README.md)
-
-</div>
-
----
-
-mycoder 是一套紧凑的 Agent Harness。不同入口不用各自实现 Agent Loop，而是把 Turn
-提交给同一套 Runtime。mycoder 负责调度、取消、Context 组装、工具执行、Session
-持久化、Tracing 和投递。外部 Memory Backend 可以接入这套 Runtime，但当前发布
-不包含外部 Memory 实现。
-
-```mermaid
-flowchart LR
-    U["你"] --> H["CLI · TUI · Gateway · Cron · 飞书"]
-    H --> S["Spine"]
-    S --> T["Turn Runner"]
-    T --> A["Agent Loop"]
-    A <--> C["Context"]
-    A <--> M["可选 Memory"]
-    A <--> X["Tools · MCP · Sandbox"]
-    A <--> P["Providers"]
-    T --> E["Session · Tracing · Delivery"]
-```
-
-## 从安装到第一条真实回复
-
-mycoder 需要 Python 3.12。原生 TUI 使用 Node.js 22；系统缺少合适版本时，安装器
-可以配置私有 Node Runtime。
-
-仓库处于 Private 阶段时，先使用已经配置好的 Gitee 凭证克隆，再运行安装器：
+使用 Python 3.12 和 uv。在源码目录检查 CLI 版本无需模型凭证。
 
 ```bash
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-cd mycoder-harness
-./install.sh
-```
-
-Windows PowerShell：
-
-```powershell
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-Set-Location mycoder-harness
-.\install.ps1
-```
-
-安装器从 Gitee Release 解析 mycoder wheel，并默认使用国内 Python 与 Node.js 镜像。
-访问 Private Release 时设置 `mycoder_GITEE_TOKEN`；需要固定制品时，可以设置
-`mycoder_WHEEL_URL` 指向经过信任的 wheel。
-
-| 安装控制项 | 用途 |
-| --- | --- |
-| `mycoder_GITEE_TOKEN` | 读取 Private Gitee Release |
-| `mycoder_WHEEL_URL` | 直接安装经过信任的 mycoder wheel |
-| `mycoder_PYPI_INDEX` | 覆盖 Python 包索引 |
-| `mycoder_NODE_MIRROR` | 覆盖 Node.js 下载镜像 |
-| `mycoder_NODE_CHECKSUM_BASE` | 覆盖 Node.js 校验清单来源 |
-| `mycoder_NPM_REGISTRY` | 覆盖 npm registry |
-| `mycoder_UV_INSTALL_URL` | 覆盖 uv 安装脚本地址 |
-
-进入希望 mycoder 工作的仓库，再完成首次配置：
-
-```bash
-cd /path/to/your-project
-mycoder onboard --skip-memory
-```
-
-向导按照第一个可验证结果组织为四步：
-
-```text
-LLM 凭证 -> 明确关闭 Memory -> 第一条真实 Turn
-         -> 运行位置 -> 可选消息渠道
-```
-
-当前 Gitee 发布不包含外部 Memory 实现，因此 `--skip-memory` 是受支持的路径。
-mycoder 会写入 `memory.backend = null`，不会把缺失的 Backend 伪装成健康状态。
-
-向导完成后：
-
-```bash
-mycoder
-mycoder run -m "说明这个仓库的主请求路径"
-mycoder doctor --probe
-```
-
-`mycoder doctor --probe` 会发送一次真实模型请求。静态配置检查通过，或者跳过 probe，
-都不能证明 Provider 已经返回回复。
-
-[首次使用指南](docs/onboarding/README.zh-CN.md)包含 Private Release 鉴权、
-非交互配置、精确验收命令和常见恢复路径。
-
-## mycoder 负责什么
-
-| 你需要什么 | mycoder 负责什么 |
-| --- | --- |
-| 一个 Agent 跨多个入口 | CLI、TUI、Gateway、Cron 和 Channels 提交同一个 Turn 契约 |
-| Context 不变成 Prompt 堆积 | 每次模型调用前检索、预算并组装 Context |
-| 有明确边界的工具 | Filesystem、Shell、Web、MCP、消息和 Subagent 共用确认与 Sandbox 控制 |
-| 可以恢复的对话 | Session 独立于当前终端进程持久化 |
-| 可以定位的结果 | Tracing、Provider 用量、投递状态和评测证据分别记录 |
-| 人工控制的改进 | Evolver 生成候选和证据，激活与回滚由操作人员明确执行 |
-
-## 接入飞书
-
-mycoder 使用飞书 WebSocket 长连接，不需要公网 IP 或 Webhook 域名。
-
-```bash
-mycoder channels enable feishu \
-  --app-id "cli_xxxxxxxxxxxxxxxx" \
-  --app-secret "$FEISHU_APP_SECRET"
-
-cd /path/to/your-project
-mycoder gateway --workspace "$PWD" --verbose
-```
-
-飞书应用仍然需要机器人能力、消息权限、`im.message.receive_v1` 和已发布的应用版本。
-发送入站消息前，请先完成[飞书接入指南](docs/onboarding/feishu.zh-CN.md)。配置写入
-成功不能证明真实收发链路已经工作。
-
-## 值得记住的命令
-
-| 目标 | 命令 |
-| --- | --- |
-| 配置 mycoder 并执行第一条 Turn | `mycoder onboard --skip-memory` |
-| 打开原生 TUI | `mycoder` |
-| 执行一次 Turn | `mycoder run -m "..."` |
-| 检查 Runtime 与 Provider | `mycoder doctor --probe` |
-| 查看已安装 Plugin | `mycoder plugins` |
-| 管理消息渠道 | `mycoder channels ...` |
-| 服务已启用的渠道 | `mycoder gateway --workspace /path/to/project` |
-| 管理定时任务 | `mycoder cron ...` |
-| 查看 Session 与 Tracing | `mycoder sessions ...` / `mycoder tracing` |
-| 执行人工受控的演进 | `mycoder evolve check\|run\|status\|finalize` |
-
-## 状态与安全
-
-| 范围 | 默认位置 |
-| --- | --- |
-| 全局配置与 Runtime 数据 | `~/.mycoder` |
-| 前台项目 | 当前目录 |
-| 前台项目状态 | `~/.mycoder/projects/<project-id>` |
-| Gateway Workspace | 显式传入 `--workspace`，否则使用 `~/.mycoder/workspace` |
-
-正常启动会把 mycoder 状态放在仓库之外。可执行 Plugin 只从 mycoder 内置目录、操作人员
-管理的 `~/.mycoder/plugins/` 和已安装的 `mycoder.plugins` entry point 中发现。
-仓库里的 `.mycoder/plugins/` 不会成为自动启动来源。
-
-修改 Backend 或把安装交给其他操作人员前，请先阅读
-[Memory 边界](docs/onboarding/memory.zh-CN.md)和
-[故障排查](docs/onboarding/troubleshooting.md)。
-
-## 发布仓库边界
-
-这个仓库保留可发布源码、确定性测试、经过审核的 Benchmark 代码与 Fixture、
-安装器、Onboarding 文档和法律文件。开发计划、原始运行数据、真实凭证、私有环境说明
-和未发布的外部 Memory 制品不会进入发布仓库。
-
-公开 Benchmark 结果只适用于文档中写明的冻结 Workload 与 Verifier，不能外推为
-生产 SLA。评测入口见[评测索引](docs/evaluation/README.md)和
-[`benchmarks/`](benchmarks/)。
-
-## 开发与验证
-
-```bash
+git clone https://github.com/apricity093/mycoder.git
+cd mycoder
 uv sync --frozen --extra dev --dev
+uv run --frozen --extra dev mycoder --version
+```
+
+使用原生 TUI 时还需要 Node.js 22 和 npm。
+
+```bash
 npm ci
 npm ci --prefix ui-tui
-make check
-make mycoderbench-smoke
-mycoder_RELEASE_OUTPUT=/absolute/empty/output make release-dist
+npm run build --prefix ui-tui
 ```
 
-mycoder 仍处于 pre-1.0，接口可能变化。`make check` 验证保留的发布树，不能替代真实
-Provider 或消息渠道的 Smoke Test。
+先按[首次使用指南](docs/onboarding/README.zh-CN.md)激活环境，再进入希望 Agent 操作的仓库。以下命令会访问模型服务，向导默认尝试真实回复，可能产生费用。
 
-## 许可证
+```bash
+mycoder onboard --skip-memory
+mycoder run -m "沿着一次请求的执行路径，列出相关文件和函数。只读分析，不修改代码。"
+```
 
-mycoder 使用 Apache License 2.0。第三方归属与许可证见 [LICENSE](LICENSE)、
-[NOTICES.md](NOTICES.md) 和 [LICENSES/](LICENSES/)。
+当前源码未捆绑外部长期记忆后端。关闭该后端后仍可使用本地 Skills、会话和上下文。详见 [Memory 边界](docs/onboarding/memory.zh-CN.md)。
+
+## 使用与诊断
+
+| 目标 | 入口 |
+| --- | --- |
+| 打开终端界面 | `mycoder` |
+| 查看配置和诊断信息 | `mycoder doctor --json` |
+| 查看会话和运行轨迹 | `mycoder sessions --help`、`mycoder tracing` |
+| 使用消息渠道和定时任务 | [飞书接入](docs/onboarding/feishu.zh-CN.md)、`mycoder gateway --help`、`mycoder cron --help` |
+| 处理安装和启动问题 | [故障排查](docs/onboarding/troubleshooting.md) · [自动安装约定](docs/onboarding/agent-install.md) |
+
+默认前台工作区是当前目录，项目状态位于 `~/.mycoder/projects/<project-id>`。指定工作区时，状态可能写入该目录。默认 Shell 在宿主机执行，请在合适的工作副本中运行。
+
+## 开发与评测
+
+开发时遵循 [AGENTS.md](AGENTS.md)。以下命令从 MyCoder 源码根目录执行。
+
+```bash
+uv run --frozen --extra dev pytest tests/test_public_release_tree.py -q
+uv run --frozen --extra dev python scripts/check_public_tree.py
+```
+
+安装 Make 与前端依赖后，`make test` 执行部分 Python 测试及 TUI 测试，`make check` 还会构建、检查代码质量并运行更广的离线测试集。后者需要平台支持可选依赖。
+
+当前公开评测只选用 **SWE-bench Lite**。先完成 Harness 优化，再比较优化前后的版本。目前没有 Lite 成绩。数据边界、对照方法及既有实验见[评测协议](docs/evaluation/README.md)。
+
+## 来源与许可
+
+项目沿用 Pico 发布仓库的代码基础。Agent 运行时和 TUI 分别包含来自 nanobot 和 hermes-agent 的实现。项目采用 [Apache-2.0](LICENSE)，第三方归属见 [NOTICES.md](NOTICES.md) 和 [LICENSES/](LICENSES/)。

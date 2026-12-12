@@ -8,7 +8,7 @@ configuration, or initialize a repository the user did not select.
 
 - Target operating system: macOS/Linux or Windows.
 - Absolute path of the target Git repository.
-- Access to the private Gitee repository, or a trusted `mycoder_WHEEL_URL`.
+- A local MyCoder checkout or access to the GitHub repository, Python 3.12 and uv.
 - Provider choice and credentials supplied directly by the user.
 - Whether a real billed first Turn is allowed. Default to no without explicit
   authorization.
@@ -20,27 +20,26 @@ address from adapter names in the source tree.
 
 ## Installation
 
-For a private release, use the user's configured Gitee credentials and run the
-installer from the checkout:
+Use the selected checkout, or clone the repository into an agreed source directory. Run the remaining commands from the source root.
 
 ```bash
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-cd mycoder-harness
-./install.sh
+git clone https://github.com/apricity093/mycoder.git
+cd mycoder
+uv sync --frozen --extra dev --dev
+uv run --frozen --extra dev mycoder --version
 ```
 
-Windows PowerShell:
+When the user wants the native TUI, install frontend dependencies with Node.js 22 and npm.
 
-```powershell
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-Set-Location mycoder-harness
-.\install.ps1
+```bash
+npm ci
+npm ci --prefix ui-tui
+npm run build --prefix ui-tui
 ```
 
-If the installer must read a private Release, accept `mycoder_GITEE_TOKEN` from
-the user's environment. Do not print it, place it in a URL, or write it to a
-file. A `mycoder_WHEEL_URL` can contain signed query parameters; redact them from
-reports and captured output.
+Activate the environment with `source .venv/bin/activate` on Linux or macOS, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Preserve that environment when switching to the target repository.
+
+The optional wheel installers default to Gitee Releases. Use them only for an intended release installation with a known source. Keep `mycoder_GITEE_TOKEN` and signed `mycoder_WHEEL_URL` values private.
 
 ## User-owned configuration boundary
 
@@ -66,7 +65,6 @@ workspace choices belong to the user.
 Run read-only checks from the target repository:
 
 ```bash
-uv tool list
 mycoder --version
 mycoder plugins
 mycoder channels list
@@ -75,7 +73,7 @@ mycoder doctor --json
 
 Acceptance requires:
 
-- `uv tool list` contains `mycoder-harness` and exposes the `mycoder` executable.
+- The `mycoder` executable resolves to the selected environment.
 - `mycoder --version` returns the installed version.
 - `mycoder doctor --json` is valid JSON.
 - Memory is explicitly disabled rather than pointed at an unavailable backend.

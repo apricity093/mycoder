@@ -1,6 +1,6 @@
 # Memory 发布边界
 
-mycoder 保留 Memory Backend 协议和可选适配接口，但当前 Gitee 发布不包含外部
+mycoder 保留 Memory Backend 协议和可选适配接口，但本仓库不包含外部
 Memory 实现、安装地址或配套制品。
 
 ## 当前受支持的配置
@@ -14,7 +14,7 @@ mycoder onboard --skip-memory
 有效配置是 `memory.backend = null`。这只关闭外部长期记忆，不会关闭 Local Skills、
 Session、Context、Tool 或其他 mycoder Runtime 能力。
 
-向导仍会通过完整 Runtime 执行第一条 Turn。Memory 关闭不应阻止 Provider、工具或
+除非指定 `--skip-test`，向导仍会通过完整 Runtime 执行第一条 Turn。Memory 关闭不应阻止 Provider、工具或
 Session 的正常工作。
 
 ## 为什么必须显式关闭

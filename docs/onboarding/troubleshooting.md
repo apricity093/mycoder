@@ -7,12 +7,12 @@ mycoder 选择了一个当前工具环境中不存在的外部 Memory Backend。
 先检查安装与 Plugin 状态：
 
 ```bash
-uv tool list
+mycoder --version
 mycoder plugins
 mycoder doctor --json
 ```
 
-当前 Gitee 发布的受支持处理方式是显式关闭 Memory：
+本仓库没有附带外部记忆后端。需要重新配置时可以显式关闭外部记忆。
 
 ```bash
 mycoder onboard --skip-memory --reset
@@ -20,7 +20,9 @@ mycoder onboard --skip-memory --reset
 
 `--reset` 会重新进入配置流程。执行前记录现有 Provider、Sandbox 和渠道选择。
 
-## 安装器无法读取 Private Release
+## 可选的 wheel 安装器无法读取 Private Release
+
+使用当前 GitHub 源码时，按[首次使用指南](README.zh-CN.md)同步依赖即可，无需 Gitee 凭证。
 
 确认当前账号可以访问仓库，并通过环境变量提供 Token：
 
@@ -54,8 +56,7 @@ mycoder --version
 mycoder --check
 ```
 
-原生 TUI 需要 Node.js 22。安装器可以配置私有 Node Runtime；如果安装被中断，重新
-运行同一版本的安装器，再执行 `mycoder --check`。
+源码安装请检查 Node.js 22，并在源码根目录执行 `npm ci --prefix ui-tui` 和 `npm run build --prefix ui-tui`。若使用发布制品，请确认 wheel 包含预构建的 TUI。
 
 ## 飞书收不到消息
 

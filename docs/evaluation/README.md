@@ -1,9 +1,42 @@
-# Public evaluation notes
+# MyCoder 评测协议
 
-This directory retains only benchmark notes that support externally reviewable mycoder claims:
+当前公开基准仅采用 **SWE-bench Lite**。先按[开发路线](../roadmap.md)完善 Harness，开发期间使用本地回归测试。尚未接入 Lite 官方评分流程，也没有本项目的 Lite 成绩。
 
-- [Runtime scheduler experiments](runtime-scheduler-experiments.md)
-- [CallEfficiency cost experiment](tokenwise-cost.md)
-- [Tracing overhead](tracing-overhead.md)
+## 公开评测能回答什么
 
-Raw run artifacts, credentials, private environment details, candidate indices, and internal planning documents are intentionally excluded. Each result applies only to the frozen workload and evidence boundary described in its own file.
+在相同模型和资源条件下，比较两个版本解决真实 Python 仓库 Issue 的能力、代价和失败原因。Lite 的补丁测试不能证明调度、跨进程恢复、记忆隔离或消息投递正确。这些行为由本地可控场景验证。
+
+## 数据与执行
+
+使用 [SWE-bench Lite 官方数据卡](https://huggingface.co/datasets/SWE-bench/SWE-bench_Lite)和[官方评测工具](https://www.swebench.com/SWE-bench/guides/evaluation/)。数据集标识为 `SWE-bench/SWE-bench_Lite`。
+
+- **Dev（23 题）**。完成首轮优化后，用于检查评测链路、比较版本和诊断失败。若仅运行部分题目，记录题号、选取方式及分母。
+- **Test（300 题）**。独立保留，另行确定运行范围与预算。开发、调参和示例演示不使用 Test。子集只报告子集结果。
+
+每次尝试使用独立的起始仓库和空白任务状态。Agent 只接收问题描述、指定版本的仓库和约定的工具，可自行编写测试或运行原仓库的测试。参考补丁、官方测试补丁、验收用例清单和评分结果由独立评测端持有。不同版本和题目之间不传递会话、项目记忆或之前的答案。
+
+Agent 结束后导出补丁，由官方评测工具在干净环境中独立运行。记录原问题相关测试是否由失败转为通过（FAIL_TO_PASS），以及指定的原有测试是否保持通过（PASS_TO_PASS）。按官方判定记录 resolved，接受等效实现。
+
+## 对照与报告
+
+对照版本在[开发路线](../roadmap.md)中指定。优化完成后再运行两个版本。使用相同任务清单、模型版本、生成参数、镜像、初始说明、时间与费用预算。适配器只负责准备环境、启动 MyCoder 和交付补丁。若旧版本需要额外适配，公开说明差异。任务、模型或预算变化时分开报告。
+
+正式运行前明确版本、任务范围、尝试次数和付费上限。默认比较每题首次尝试。保留中断、超时、空补丁、Provider 和环境失败，不用成功重跑替换失败记录。
+
+| 需要回答的问题 | 报告方式 |
+| --- | --- |
+| 实际解决多少 | 报告计划题数、实际尝试数、可评分数和 resolved 数。首次解决率以全部实际尝试为分母，列出未运行和不可评分的原因。 |
+| 哪些任务发生变化 | 按题号配对，列出双方通过、仅新版本通过、仅旧版本通过、双方失败及无法配对的任务。区分基础设施问题和任务失败。 |
+| 是否误报完成 | 在明确宣称完成且可独立评分的任务中，报告未通过的数量与比例。另列声明完成的总数、无法判断和未评分数量。 |
+| 付出了多少代价 | 报告端到端耗时、工具调用、模型调用、输入及输出 Token。单位成功成本用全部尝试费用除以解决数，包含失败、重试、摘要和子任务。缺失用量或零成功时标明无法计算。 |
+
+整体版本比较只能说明组合变化。需要归因时，先在 Dev 上针对失败样例做单项对照。原始记录保存在本地，公开汇总附任务范围、版本和限制。
+
+## 既有实验资料
+
+以下记录使用各自的工作负载，保留原始条件和负面结果。历史脚本中的模型、预算和运行示例不构成本次实验授权。
+
+- [调度与请求生命周期](runtime-scheduler-experiments.md)
+- [前缀缓存与估算成本](tokenwise-cost.md)
+- [追踪开销](tracing-overhead.md)
+- [mycoderBench 历史实验与离线检查](../../benchmarks/mycoderbench/README.md)

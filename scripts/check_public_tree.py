@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed when the tracked release tree crosses the publication boundary."""
+"""Check tracked project files for material that should stay local."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Iterable
 
 ALLOWED_ROOT_DIRECTORIES = {
+    ".github",
     "LICENSES",
     "benchmarks",
     "docs",
@@ -20,13 +21,17 @@ ALLOWED_ROOT_DIRECTORIES = {
 ALLOWED_ROOT_FILES = {
     ".gitignore",
     ".pre-commit-config.yaml",
-    "HISTORY.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
     "LICENSE",
     "Makefile",
     "NOTICES.md",
     "README.md",
     "README.zh-CN.md",
-    "report.md",
+    "RELEASING.md",
+    "SECURITY.md",
     "commitlint.config.cjs",
     "eslint.base.mjs",
     "hatch_build.py",
@@ -39,35 +44,20 @@ ALLOWED_ROOT_FILES = {
     "uv.lock",
 }
 FORBIDDEN_PATHS = {
-    "AGENTS.md",
-    "CHANGELOG.md",
+    "HISTORY.md",
+    "report.md",
     "CLAUDE.md",
-    "CODE_OF_CONDUCT.md",
     "CONTEXT-MAP.md",
     "CONTEXT.md",
-    "CONTRIBUTING.md",
-    "RELEASING.md",
-    "SECURITY.md",
     "ui-tui/CONTEXT.md",
 }
-ALLOWED_EVALUATION_DOCS = {
-    "docs/evaluation/README.md",
-    "docs/evaluation/runtime-scheduler-experiments.md",
-    "docs/evaluation/tokenwise-cost.md",
-    "docs/evaluation/tracing-overhead.md",
-}
+DOC_IMAGE_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 FORBIDDEN_ASSET_SUFFIXES = {
-    ".gif",
     ".html",
-    ".jpeg",
-    ".jpg",
     ".mov",
     ".mp4",
     ".pdf",
-    ".png",
-    ".svg",
     ".wasm",
-    ".webp",
 }
 FORBIDDEN_SECRET_SUFFIXES = {".key", ".p12", ".pem", ".pfx"}
 FORBIDDEN_BENCHMARK_DIRECTORIES = {"evidence", "logs", "output", "outputs", "private", "raw", "results"}
@@ -120,27 +110,16 @@ def _tracked_paths(root: Path) -> list[str]:
     return [item.decode("utf-8") for item in output.split(b"\0") if item]
 
 
-def _documentation_allowed(path: str) -> bool:
-    return (
-        path.startswith("docs/onboarding/")
-        or path.startswith("docs/examples/")
-        or path in ALLOWED_EVALUATION_DOCS
-    )
-
-
 def check_public_tree(root: Path, tracked_paths: Iterable[str] | None = None) -> list[str]:
     paths = list(tracked_paths) if tracked_paths is not None else _tracked_paths(root)
     findings: list[str] = []
 
     for relative in sorted(paths):
         path = Path(relative)
-        if relative in FORBIDDEN_PATHS or relative.startswith((".github/", "feishu/")):
+        if relative in FORBIDDEN_PATHS or relative.startswith("feishu/"):
             findings.append(f"forbidden path: {relative}")
             continue
-        if path.parts[0] == "docs" and not _documentation_allowed(relative):
-            findings.append(f"forbidden documentation path: {relative}")
-            continue
-        if path.parts[0] == "benchmarks" and any(
+        if path.parts[0] in {"benchmarks", "docs"} and any(
             part.lower() in FORBIDDEN_BENCHMARK_DIRECTORIES for part in path.parts[1:-1]
         ):
             findings.append(f"forbidden benchmark artifact path: {relative}")
@@ -155,7 +134,10 @@ def check_public_tree(root: Path, tracked_paths: Iterable[str] | None = None) ->
         elif path.parts[0] not in ALLOWED_ROOT_DIRECTORIES:
             findings.append(f"unexpected root directory: {path.parts[0]}")
             continue
-        if path.suffix.lower() in FORBIDDEN_ASSET_SUFFIXES:
+        suffix = path.suffix.lower()
+        if suffix in FORBIDDEN_ASSET_SUFFIXES or (
+            suffix in DOC_IMAGE_SUFFIXES and not relative.startswith("docs/assets/")
+        ):
             findings.append(f"forbidden binary or web asset: {relative}")
             continue
         if path.name == ".env" or path.suffix.lower() in FORBIDDEN_SECRET_SUFFIXES:

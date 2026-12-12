@@ -1,38 +1,33 @@
-# mycoder 首次使用
+# MyCoder 首次使用
 
-这份指南只完成一个闭环：在你选定的 Git 仓库里安装 mycoder、配置 Provider，并收到
-第一条真实回复。
+先安装 MyCoder，再切换到希望 Agent 操作的仓库。源码目录和目标工作区可以不同。
 
 ## 1. 准备环境
 
-mycoder 需要 Python 3.12。原生 TUI 使用 Node.js 22；系统缺少合适版本时，安装器
-会下载私有 Node Runtime。
-
-仓库处于 Private 阶段时，先确认当前机器已经配置 Gitee 访问凭证：
+使用 Python 3.12 和 uv。从本仓库安装并检查版本。
 
 ```bash
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-cd mycoder-harness
-./install.sh
+git clone https://github.com/apricity093/mycoder.git
+cd mycoder
+uv sync --frozen --extra dev --dev
+uv run --frozen --extra dev mycoder --version
 ```
 
-Windows PowerShell：
+可选的原生 TUI 需要 Node.js 22 和 npm，在源码根目录构建。
 
-```powershell
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-Set-Location mycoder-harness
-.\install.ps1
+```bash
+npm ci
+npm ci --prefix ui-tui
+npm run build --prefix ui-tui
 ```
 
-安装器会从 Gitee Release 解析 mycoder wheel。Private Release 需要
-`mycoder_GITEE_TOKEN`；如果维护者提供了固定并经过校验的 wheel，也可以设置
-`mycoder_WHEEL_URL`。
+在当前终端激活源码环境。Windows PowerShell 使用 `.\.venv\Scripts\Activate.ps1`，Linux 或 macOS 使用 `source .venv/bin/activate`。如果当前终端不允许激活脚本，可直接使用该环境中 `mycoder` 可执行文件的绝对路径。
 
-不要从来路不明的地址安装 wheel，也不要把 Token 写进仓库、命令截图或日志。
+`install.sh` 和 `install.ps1` 安装发布的 wheel，默认来源仍是 Gitee Release。它们适用于已确认制品来源和访问权限的场景。开发当前 GitHub 版本请使用上面的源码方式。
 
 ## 2. 在目标仓库中启动向导
 
-先进入 mycoder 实际要工作的 Git 仓库：
+先进入目标工作区。向导会访问 Provider，默认请求真实回复，可能产生费用。只配置时加 `--skip-test` 跳过首次模型回复。
 
 ```bash
 cd /path/to/your-project
@@ -111,7 +106,7 @@ mycoder doctor --json
 - Memory 明确处于关闭状态，不应选择一个未安装的 Backend。
 - 输出中没有 API Key、App Secret 或 Token。
 
-用户允许一次真实 Provider 调用时，再运行：
+如需单独做一次已授权的真实 Provider 检查，从以下命令中选择一个。
 
 ```bash
 mycoder doctor --probe
@@ -119,7 +114,7 @@ mycoder run -m "用三句话说明这个仓库做什么"
 ```
 
 `doctor --probe` 与 `mycoder run` 都真实经过 Provider。只执行其中一个即可证明模型回复；
-两者同时运行会产生两次调用。
+如向导已返回真实回复，无需重复检查。
 
 ## 5. 启动方式
 

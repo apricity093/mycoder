@@ -1,204 +1,64 @@
-<div align="center">
+# MyCoder
 
-# mycoder
+[中文](README.zh-CN.md) · [Setup](docs/onboarding/README.zh-CN.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Evaluation](docs/evaluation/README.md)
 
-### One Agent Runtime across every place you work.
+MyCoder is an agent harness for working in code repositories. A shared Python runtime coordinates sessions, model calls, context assembly, file and shell tools, usage tracking, and tracing. Use the CLI for a single request or the React/Ink terminal interface for an ongoing session.
 
-Run the same tool-using agent in your terminal, native TUI, background Gateway,
-scheduled jobs, and message channels. The entry point changes; the Turn,
-Session, Context, tools, and evidence model stay the same.
+MyCoder is in alpha. Current work focuses on reliable edits, feedback from tests, and resuming interrupted tasks. The [architecture guide](docs/architecture.md) describes implemented behavior and known limitations.
 
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-Apache--2.0-0B7285)
-![Status](https://img.shields.io/badge/Status-Alpha-F59E0B)
+## Run from source
 
-[Quick start](#from-install-to-a-real-reply) ·
-[First-use guide](docs/onboarding/README.zh-CN.md) ·
-[Feishu](docs/onboarding/feishu.zh-CN.md) ·
-[Agent install contract](docs/onboarding/agent-install.md) ·
-[中文](README.zh-CN.md)
-
-</div>
-
----
-
-mycoder is a compact Agent Harness. Every host submits a Turn through the same
-Runtime instead of building its own agent loop. mycoder owns scheduling,
-cancellation, Context assembly, tool execution, Session persistence, Tracing,
-and delivery. Optional Memory backends plug into that Runtime, but this release
-does not bundle an external Memory implementation.
-
-```mermaid
-flowchart LR
-    U["You"] --> H["CLI · TUI · Gateway · Cron · Feishu"]
-    H --> S["Spine"]
-    S --> T["Turn Runner"]
-    T --> A["Agent Loop"]
-    A <--> C["Context"]
-    A <--> M["Optional Memory"]
-    A <--> X["Tools · MCP · Sandbox"]
-    A <--> P["Providers"]
-    T --> E["Session · Tracing · Delivery"]
-```
-
-## From install to a real reply
-
-mycoder requires Python 3.12. The native TUI uses Node.js 22; the installer can
-provision a private Node runtime when the system version is missing or too old.
-
-While this repository is private, clone it with your configured Gitee
-credentials and run the installer from the checkout:
+Use Python 3.12 and uv. Checking the CLI version requires no model credentials.
 
 ```bash
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-cd mycoder-harness
-./install.sh
-```
-
-Windows PowerShell:
-
-```powershell
-git clone https://gitee.com/htxoffical/mycoder-harness.git
-Set-Location mycoder-harness
-.\install.ps1
-```
-
-The installer resolves mycoder from Gitee Releases and defaults to China-hosted
-Python and Node.js mirrors. A private Release requires `mycoder_GITEE_TOKEN`. You
-can also set `mycoder_WHEEL_URL` to a trusted wheel URL.
-
-| Installer control | Purpose |
-| --- | --- |
-| `mycoder_GITEE_TOKEN` | read a private Gitee Release |
-| `mycoder_WHEEL_URL` | install a trusted mycoder wheel directly |
-| `mycoder_PYPI_INDEX` | override the Python package index |
-| `mycoder_NODE_MIRROR` | override the Node.js download mirror |
-| `mycoder_NODE_CHECKSUM_BASE` | override the Node.js checksum source |
-| `mycoder_NPM_REGISTRY` | override the npm registry |
-| `mycoder_UV_INSTALL_URL` | override the uv installer URL |
-
-Configure mycoder inside the repository where the agent will work:
-
-```bash
-cd /path/to/your-project
-mycoder onboard --skip-memory
-```
-
-The four-step wizard follows the first result you can verify:
-
-```text
-LLM credentials -> Memory explicitly off -> first real Turn
-                -> run location -> optional message channel
-```
-
-The current Gitee release does not contain an external Memory implementation,
-so `--skip-memory` is the supported path. mycoder records
-`memory.backend = null`; it does not pretend that a missing backend is healthy.
-
-After onboarding:
-
-```bash
-mycoder
-mycoder run -m "Map the main request path in this repository"
-mycoder doctor --probe
-```
-
-`mycoder doctor --probe` sends a real model request. A static configuration check
-or a skipped probe does not prove that the Provider returned a reply.
-
-See the [first-use guide](docs/onboarding/README.zh-CN.md) for private Release
-authentication, non-interactive setup, exact acceptance checks, and recovery
-paths.
-
-## What mycoder owns
-
-| What you need | What mycoder does |
-| --- | --- |
-| One agent across several surfaces | CLI, TUI, Gateway, Cron, and Channels submit the same Turn contract |
-| Context that does not become a prompt dump | Context is retrieved, budgeted, and assembled before each model call |
-| Tools with explicit boundaries | Filesystem, Shell, Web, MCP, messaging, and Subagents share confirmation and Sandbox controls |
-| Recoverable conversations | Sessions persist independently from the current terminal process |
-| Debuggable outcomes | Tracing, Provider usage, delivery state, and evaluation evidence remain separate records |
-| Controlled improvement | Evolver produces candidates and evidence; activation and rollback remain explicit operator actions |
-
-## Connect Feishu
-
-mycoder uses Feishu's WebSocket long connection, so you do not need a public IP or
-webhook domain.
-
-```bash
-mycoder channels enable feishu \
-  --app-id "cli_xxxxxxxxxxxxxxxx" \
-  --app-secret "$FEISHU_APP_SECRET"
-
-cd /path/to/your-project
-mycoder gateway --workspace "$PWD" --verbose
-```
-
-The Feishu app still needs bot capability, message permissions,
-`im.message.receive_v1`, and a published application version. Follow the
-[Feishu guide](docs/onboarding/feishu.zh-CN.md) before testing an inbound
-message. Saving channel configuration does not prove that live delivery works.
-
-## Commands worth remembering
-
-| Goal | Command |
-| --- | --- |
-| Configure mycoder and run the first Turn | `mycoder onboard --skip-memory` |
-| Open the native TUI | `mycoder` |
-| Execute one Turn | `mycoder run -m "..."` |
-| Check Runtime and Provider health | `mycoder doctor --probe` |
-| Inspect installed Plugins | `mycoder plugins` |
-| Manage message channels | `mycoder channels ...` |
-| Serve enabled channels | `mycoder gateway --workspace /path/to/project` |
-| Manage scheduled work | `mycoder cron ...` |
-| Inspect Sessions and Tracing | `mycoder sessions ...` / `mycoder tracing` |
-| Run operator-controlled evolution | `mycoder evolve check\|run\|status\|finalize` |
-
-## State and security
-
-| Scope | Default location |
-| --- | --- |
-| Global configuration and Runtime data | `~/.mycoder` |
-| Foreground project | current directory |
-| Foreground project state | `~/.mycoder/projects/<project-id>` |
-| Gateway Workspace | explicit `--workspace`, otherwise `~/.mycoder/workspace` |
-
-Normal startup keeps mycoder state outside the repository. Executable Plugins are
-loaded only from mycoder's bundled set, operator-managed `~/.mycoder/plugins/`, and
-installed `mycoder.plugins` entry points. A checkout's `.mycoder/plugins/` directory
-is not an automatic startup source.
-
-Read the [Memory boundary](docs/onboarding/memory.zh-CN.md) and
-[troubleshooting guide](docs/onboarding/troubleshooting.md) before changing a
-backend or handing the installation to another operator.
-
-## Release repository boundary
-
-This repository contains publishable source, deterministic tests, reviewed
-benchmark code and fixtures, installers, onboarding material, and legal
-notices. It excludes development plans, raw run artifacts, credentials, private
-environment instructions, and unpublished external Memory artifacts.
-
-Public benchmark results apply only to the frozen workload and verifier named
-in their documents. They are not production SLAs. Start with the
-[evaluation index](docs/evaluation/README.md) and [`benchmarks/`](benchmarks/).
-
-## Build and verify
-
-```bash
+git clone https://github.com/apricity093/mycoder.git
+cd mycoder
 uv sync --frozen --extra dev --dev
+uv run --frozen --extra dev mycoder --version
+```
+
+For the native TUI, install Node.js 22 and npm, then build the interface.
+
+```bash
 npm ci
 npm ci --prefix ui-tui
-make check
-make mycoderbench-smoke
-mycoder_RELEASE_OUTPUT=/absolute/empty/output make release-dist
+npm run build --prefix ui-tui
 ```
 
-mycoder is pre-1.0. Interfaces can change. `make check` verifies the retained
-release tree; it does not replace a real Provider or channel smoke test.
+Activate the environment with `source .venv/bin/activate` on Linux or macOS, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Change to the repository you want the agent to work in. The following commands contact a model provider and may incur charges.
 
-## License
+```bash
+mycoder onboard --skip-memory
+mycoder run -m "Trace a request through this repository. List relevant files and functions without editing anything."
+```
 
-mycoder is licensed under Apache License 2.0. See [LICENSE](LICENSE),
-[NOTICES.md](NOTICES.md), and [LICENSES/](LICENSES/) for attribution.
+The checkout supports local skills, sessions, and context assembly without an external memory backend. This checkout does not include an external memory plugin. See the [memory guide](docs/onboarding/memory.zh-CN.md).
+
+## Operating MyCoder
+
+| Goal | Entry point |
+| --- | --- |
+| Start the terminal interface | `mycoder` |
+| Inspect configuration and diagnostics | `mycoder doctor --json` |
+| Inspect sessions and traces | `mycoder sessions --help`, `mycoder tracing` |
+| Use channels or scheduled work | [Feishu](docs/onboarding/feishu.zh-CN.md), `mycoder gateway --help`, `mycoder cron --help` |
+| Resolve setup issues | [Troubleshooting](docs/onboarding/troubleshooting.md) · [Installation for agents](docs/onboarding/agent-install.md) |
+
+The foreground CLI works in the current directory by default and stores project state under `~/.mycoder/projects/<project-id>`. Explicit workspaces can also hold runtime state. Shell commands run on the host by default. Choose a suitable working copy.
+
+## Development and evaluation
+
+See [AGENTS.md](AGENTS.md) for repository conventions. Run the publication checks from the MyCoder checkout.
+
+```bash
+uv run --frozen --extra dev pytest tests/test_public_release_tree.py -q
+uv run --frozen --extra dev python scripts/check_public_tree.py
+```
+
+With Make and frontend dependencies installed, `make test` runs focused Python checks and TUI tests. On platforms supporting all optional dependencies, `make check` also builds the project, runs lint checks, and exercises the broader offline suite.
+
+**SWE-bench Lite** is the only public benchmark selected for the current work. The comparison will run after harness improvements. No Lite scores are available yet. See the [evaluation protocol](docs/evaluation/README.md) for the planned comparison and historical experiments.
+
+## Origins and license
+
+This repository builds on the Pico release tree. The runtime incorporates nanobot code and the terminal interface incorporates hermes-agent code. See the [Apache-2.0 license](LICENSE), [third-party notices](NOTICES.md), and [license texts](LICENSES/).

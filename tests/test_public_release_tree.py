@@ -7,8 +7,7 @@ def test_current_tracked_tree_is_publication_safe() -> None:
     assert check_public_tree(Path(__file__).resolve().parents[1]) == []
 
 
-def test_internal_document_and_private_repository_link_are_rejected(tmp_path: Path) -> None:
-    (tmp_path / "AGENTS.md").write_text("internal policy", encoding="utf-8")
+def test_local_logs_and_private_repository_link_are_rejected(tmp_path: Path) -> None:
     onboarding = tmp_path / "docs" / "onboarding"
     onboarding.mkdir(parents=True)
     (onboarding / "README.md").write_text(
@@ -18,20 +17,25 @@ def test_internal_document_and_private_repository_link_are_rejected(tmp_path: Pa
 
     findings = check_public_tree(
         tmp_path,
-        tracked_paths=["AGENTS.md", "docs/onboarding/README.md"],
+        tracked_paths=["report.md", "HISTORY.md", "docs/onboarding/README.md"],
     )
 
-    assert "forbidden path: AGENTS.md" in findings
+    assert "forbidden path: report.md" in findings
+    assert "forbidden path: HISTORY.md" in findings
     assert any("private repository reference" in finding for finding in findings)
 
 
-def test_docs_are_limited_to_onboarding_evaluation_and_public_fixtures(tmp_path: Path) -> None:
-    internal = tmp_path / "docs" / "plan" / "roadmap.md"
-    internal.parent.mkdir(parents=True)
-    internal.write_text("internal", encoding="utf-8")
-
-    assert check_public_tree(tmp_path, tracked_paths=["docs/plan/roadmap.md"]) == [
-        "forbidden documentation path: docs/plan/roadmap.md"
+def test_project_guidance_and_reviewed_documentation_are_publishable(tmp_path: Path) -> None:
+    paths = [
+        "AGENTS.md",
+        ".github/workflows/ci.yml",
+        "docs/roadmap.md",
+        "docs/assets/demo.png",
+        "docs/evaluation/swe-bench-lite.md",
+    ]
+    assert check_public_tree(tmp_path, tracked_paths=paths) == []
+    assert check_public_tree(tmp_path, tracked_paths=["docs/evaluation/raw/trial.json"]) == [
+        "forbidden benchmark artifact path: docs/evaluation/raw/trial.json"
     ]
 
 

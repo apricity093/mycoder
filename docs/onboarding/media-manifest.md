@@ -1,8 +1,6 @@
 # Onboarding media manifest
 
-Screenshots, GIFs, videos, and report assets stay outside Git. This text
-manifest defines scenes and acceptance checks so maintainers can reproduce
-public media without committing binary artifacts.
+Keep raw recordings and private screenshots outside Git. Reviewed, redacted images for public documentation may live under `docs/assets/`.
 
 | ID | Scene | Required visible proof | Secret treatment |
 | --- | --- | --- | --- |
@@ -13,8 +11,8 @@ public media without committing binary artifacts.
 
 ## Capture rules
 
-- Capture the released wheel installation, not an editable developer checkout.
-- Bind every asset to a mycoder tag, operating system, and capture date in the
+- Identify the installation method shown. Use a published wheel for release demonstrations.
+- Bind every asset to a mycoder commit or tag, operating system, and capture date in the
   external asset description.
 - Use a disposable Git repository and disposable Provider or Feishu
   credentials.
@@ -22,5 +20,5 @@ public media without committing binary artifacts.
   instead of shrinking text.
 - A skipped probe, fixture, or simulated bot reply cannot be labelled as a live
   success.
-- Publish assets only to a maintainer-approved external location. Add README
+- For externally hosted media, use a maintainer-approved location. Add README
   links only after the URLs are stable and readable by the intended audience.
